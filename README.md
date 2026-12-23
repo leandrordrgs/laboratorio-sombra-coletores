@@ -36,7 +36,7 @@ Se algum segredo faltar, o workflow para na primeira etapa com uma mensagem clar
 Forma e tabela não é escrita por esta rotina.
 
 ## Horário
-- Rodadas às 04h, 09h, 14h e 19h (Brasília), de até 5h35 cada. A seguinte espera a anterior terminar.
+- Um disparo por hora, das 04h23 às 23h23 (Brasília), como reserva: o GitHub pode pular horários. Só uma rodada trabalha por vez, de até 5h35.
 - Se não há jogo na janela da rodada, ela encerra logo.
 - Cada rodada também completa o dia anterior (jogos que acabaram tarde).
 - O GitHub desliga agendamentos de repositório público após 60 dias sem alteração no código.

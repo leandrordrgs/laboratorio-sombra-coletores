@@ -2,8 +2,9 @@ name: Coleta Laboratório Sombra
 
 on:
   schedule:
-    # 04h, 09h, 14h e 19h em Brasília. Cada rodada dura até 5h35 e a seguinte espera a anterior acabar.
-    - cron: "0 7,12,17,22 * * *"
+    # O GitHub às vezes pula ou atrasa um horário. Por isso há um disparo por hora, das 04h23 às 23h23 (Brasília).
+    # Só uma rodada trabalha por vez; a seguinte espera. Sem jogo na janela, ela encerra em cerca de 1 minuto.
+    - cron: "23 7-23,0-2 * * *"
   workflow_dispatch:
     inputs:
       ciclos:
