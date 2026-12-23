@@ -11,7 +11,7 @@ TETO_LAB = 20000
 PISO_COTA = 30000
 
 # Janelas de coleta
-JANELA_ESCALACAO = timedelta(minutes=60)   # escalação: a partir de 60 min antes do início
+JANELA_ESCALACAO = timedelta(minutes=80)   # escalação: a partir de 80 min antes do início
 MARCOS_ODDS = (180, 120, 60, 30, 10)       # fotos de odds: 3h, 2h, 1h, 30 e 10 min antes do início
 JANELA_ODDS = timedelta(minutes=max(MARCOS_ODDS))
 CICLO_SEG = 300                            # consulta da lista do dia a cada 5 min

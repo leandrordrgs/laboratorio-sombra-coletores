@@ -24,7 +24,7 @@ FICHA = ["Data", "ID do jogo", "Início (BRT)", "Campeonato (ID e nome)", "Rodad
          "Escanteios a favor mandante", "Escanteios contra mandante", "Escanteios a favor visitante", "Escanteios contra visitante",
          "Cartões mandante", "Cartões visitante", "Chutes mandante", "Chutes visitante",
          "Dias de descanso mandante", "Dias de descanso visitante", "Desfalques mandante", "Desfalques visitante",
-         "Preparada em", "Origem"]
+         "Preparada em", "Origem", "Árbitro"]
 OPCAO = ["Data", "ID do jogo", "Jogo", "Campeonato (ID e nome)", "Início (BRT)", "Mercado", "Opção", "Melhor odd", "Casa",
          "Odd do meio", "Número de casas", "Chance segundo as casas (%)", "Chance pelo histórico (%)", "Diferença (pontos)",
          "Foto (BRT)", "Origem", "Resultado", "Lucro (1 unidade)"]
@@ -106,7 +106,8 @@ def main():
                                v(mc, "g", 0), v(mc, "g", 1), v(mf, "g", 0), v(mf, "g", 1),
                                v(mc, "esc", 0), v(mc, "esc", 1), v(mf, "esc", 0), v(mf, "esc", 1),
                                v(mc, "cart", 0), v(mf, "cart", 0), v(mc, "chutes", 0), v(mf, "chutes", 0),
-                               desc(hc), desc(hf), "" if a.passado else falta[tc], "" if a.passado else falta[tf], agora, origem])
+                               desc(hc), desc(hf), "" if a.passado else falta[tc], "" if a.passado else falta[tf], agora, origem,
+                               f["fixture"].get("referee") or ""])
             if j["id"] not in ja_o:
                 resp = api.get("/odds", {"fixture": j["id"]})
                 if not resp:

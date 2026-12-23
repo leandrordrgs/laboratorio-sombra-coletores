@@ -4,7 +4,7 @@ Coletores do Laboratório Sombra (modo sombra). Sem Telegram, sem o V1, sem o Re
 
 ## O que a rotina faz
 - Lê a lista de jogos do dia na API-Football.
-- Escalação: a partir de 60 min antes de cada jogo, consulta a cada 5 min até a escalação aparecer.
+- Escalação: a partir de 80 min antes de cada jogo, consulta a cada 5 min até a escalação aparecer.
 - Estatísticas de jogadores: depois do apito final, até 6 tentativas.
 - Só campeonatos principais (lista em `config.py`).
 - Odds: cinco fotos por jogo, a 3h, 2h, 1h, 30 min e 10 min do início.
