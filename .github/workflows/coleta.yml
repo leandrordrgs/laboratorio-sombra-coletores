@@ -5,6 +5,11 @@ on:
     # 07:00 UTC = 04:00 em Brasília (horário fixo, sem horário de verão)
     - cron: "0 7 * * *"
   workflow_dispatch:
+    inputs:
+      ciclos:
+        description: "Teste: para depois de N ciclos (0 = rotina completa)"
+        required: false
+        default: "0"
 
 permissions:
   contents: read
@@ -46,4 +51,4 @@ jobs:
         run: python -m unittest discover -s tests -v
 
       - name: Coleta do dia
-        run: python run.py --dia "$(TZ=America/Sao_Paulo date +%Y-%m-%d)"
+        run: python run.py --dia "$(TZ=America/Sao_Paulo date +%Y-%m-%d)" --ciclos "${{ github.event.inputs.ciclos || '0' }}"
