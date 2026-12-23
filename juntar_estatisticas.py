@@ -149,21 +149,28 @@ def carregar(cli):
     return todos, resumo, linhas, jogos
 
 
-def juntar(cli, todos, registro):
-    # Não criar duplicata: se já existe a planilha com esse nome na pasta, para.
-    q = (f"name = '{NOME_NOVA}' and '{PASTA_LABORATORIO}' in parents "
-         "and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false")
-    existentes = cli.chamar("GET", DRIVE, "a busca de planilha existente",
-                            params={"q": q, "fields": "files(id,name)"}).get("files", [])
-    if existentes:
-        raise ErroJuncao("já existe planilha com esse nome na pasta; nada foi criado de novo. "
-                         f"ID existente: {existentes[0]['id']}")
-
-    nova = cli.chamar("POST", f"{DRIVE}?fields=id", "a criação da planilha",
-                      json={"name": NOME_NOVA,
-                            "mimeType": "application/vnd.google-apps.spreadsheet",
-                            "parents": [PASTA_LABORATORIO]})
-    novo_id = nova["id"]
+def juntar(cli, todos, registro, destino=None):
+    if destino:
+        # Planilha vazia criada por uma pessoa (dona) dentro da pasta; a conta de serviço só escreve nela.
+        vazia = cli.chamar("GET", f"{SHEETS}/{destino}/values/A1:{chr(64 + N_COLUNAS)}1",
+                           "a checagem de planilha vazia")
+        if vazia.get("values"):
+            raise ErroJuncao("a planilha de destino não está vazia; nada foi gravado")
+        novo_id = destino
+    else:
+        # Sem destino: a conta de serviço não tem cota e não consegue criar arquivo no Drive comum.
+        q = (f"name = '{NOME_NOVA}' and '{PASTA_LABORATORIO}' in parents "
+             "and mimeType = 'application/vnd.google-apps.spreadsheet' and trashed = false")
+        existentes = cli.chamar("GET", DRIVE, "a busca de planilha existente",
+                                params={"q": q, "fields": "files(id,name)"}).get("files", [])
+        if existentes:
+            raise ErroJuncao("já existe planilha com esse nome na pasta; nada foi criado de novo. "
+                             f"ID existente: {existentes[0]['id']}")
+        nova = cli.chamar("POST", f"{DRIVE}?fields=id", "a criação da planilha",
+                          json={"name": NOME_NOVA,
+                                "mimeType": "application/vnd.google-apps.spreadsheet",
+                                "parents": [PASTA_LABORATORIO]})
+        novo_id = nova["id"]
 
     meta = cli.chamar("GET", f"{SHEETS}/{novo_id}", "a leitura da planilha nova",
                       params={"fields": "sheets.properties"})
@@ -211,6 +218,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--modo", choices=["conferir", "juntar"], default="conferir")
     ap.add_argument("--registro", default=REGISTRO_PADRAO)
+    ap.add_argument("--destino", default="",
+                    help="ID de planilha vazia já criada na pasta Laboratório (usar quando a conta "
+                         "de serviço não consegue criar arquivo)")
     a = ap.parse_args()
 
     segredo = os.environ.get("GOOGLE_SA_JSON")
@@ -236,7 +246,7 @@ def main():
             print("Modo conferir: nada foi criado nem gravado.")
             return
 
-        novo_id, url, linhas_f, jogos_f = juntar(cli, todos, a.registro)
+        novo_id, url, linhas_f, jogos_f = juntar(cli, todos, a.registro, a.destino or None)
         print(f"Planilha nova criada e conferida: linhas={linhas_f} jogos={jogos_f}")
         print(f"Link: {url}")
         print(f"Registro gravado em: {a.registro}")

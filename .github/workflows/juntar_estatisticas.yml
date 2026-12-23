@@ -12,6 +12,11 @@ on:
         options:
           - conferir
           - juntar
+      destino:
+        description: "ID de planilha VAZIA já criada na pasta Laboratório (obrigatório se a conta de serviço não puder criar arquivo)"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
@@ -45,7 +50,7 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Juntar (ou só conferir)
-        run: python juntar_estatisticas.py --modo "${{ github.event.inputs.modo }}" --registro registro_juncao.txt
+        run: python juntar_estatisticas.py --modo "${{ github.event.inputs.modo }}" --destino "${{ github.event.inputs.destino }}" --registro registro_juncao.txt
 
       - name: Guardar registro
         if: always()
