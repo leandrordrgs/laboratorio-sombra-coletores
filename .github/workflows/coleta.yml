@@ -2,8 +2,8 @@ name: Coleta Laboratório Sombra
 
 on:
   schedule:
-    # 07:00 UTC = 04:00 em Brasília (horário fixo, sem horário de verão)
-    - cron: "0 7 * * *"
+    # 04h, 09h, 14h e 19h em Brasília. Cada rodada dura até 5h35 e a seguinte espera a anterior acabar.
+    - cron: "0 7,12,17,22 * * *"
   workflow_dispatch:
     inputs:
       ciclos:
@@ -21,7 +21,7 @@ concurrency:
 jobs:
   coleta:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 355
     env:
       API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
       GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
@@ -50,5 +50,9 @@ jobs:
       - name: Testes das regras
         run: python -m unittest discover -s tests -v
 
+      - name: Completar o dia anterior
+        run: python run.py --dia "$(TZ=America/Sao_Paulo date -d yesterday +%Y-%m-%d)" --ciclos 1
+
       - name: Coleta do dia
-        run: python run.py --dia "$(TZ=America/Sao_Paulo date +%Y-%m-%d)" --ciclos "${{ github.event.inputs.ciclos || '0' }}"
+        if: always()
+        run: python run.py --dia "$(TZ=America/Sao_Paulo date +%Y-%m-%d)" --max-minutos 335 --ciclos "${{ github.event.inputs.ciclos || '0' }}"

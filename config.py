@@ -12,11 +12,24 @@ PISO_COTA = 30000
 
 # Janelas de coleta
 JANELA_ESCALACAO = timedelta(minutes=60)   # escalação: a partir de 60 min antes do início
-JANELA_ODDS = timedelta(minutes=120)       # odds: a partir de 120 min antes do início
-FIM_ODDS = timedelta(minutes=10)           # última foto de odds: 10 min antes do início
-PASSO_ODDS = timedelta(minutes=10)         # uma foto de odds a cada 10 min
+MARCOS_ODDS = (180, 120, 60, 30, 10)       # fotos de odds: 3h, 2h, 1h, 30 e 10 min antes do início
+JANELA_ODDS = timedelta(minutes=max(MARCOS_ODDS))
 CICLO_SEG = 300                            # consulta da lista do dia a cada 5 min
 MAX_TENTATIVAS_ESTATISTICAS = 6            # depois de terminar, tenta até 6 vezes (≈30 min)
+
+# Campeonatos principais (IDs conferidos na API em 23/12/2026). Sem base, feminino, amistosos e ligas pequenas.
+LIGAS_PRINCIPAIS = {
+    1, 4, 5, 9, 15, 32, 34, 960,             # seleções e Mundial de Clubes
+    2, 3, 848, 531,                          # UEFA
+    13, 11,                                  # Libertadores e Sul-Americana
+    71, 73,                                  # Brasil
+    39, 45, 48, 528,                         # Inglaterra
+    140, 143, 556,                           # Espanha
+    135, 137, 547,                           # Itália
+    78, 81, 529,                             # Alemanha
+    61, 66, 526,                             # França
+    94, 96, 88,                              # Portugal e Holanda
+}
 
 FINAIS = {"FT", "AET", "PEN"}
 ENCERRADOS = FINAIS | {"PST", "CANC", "ABD", "AWD", "WO"}
@@ -24,8 +37,7 @@ ENCERRADOS = FINAIS | {"PST", "CANC", "ABD", "AWD", "WO"}
 # Planilhas do Laboratório (só estas, todas criadas para o laboratório)
 PLANILHAS = {
     "escalacao": "1-ObgVlRNGKhssW5pdPkRvPrM1B8PaLtMHTJPCC-EikE",
-    "estatisticas_1": "1NvAAvqFIP1dVqDEPs-AQphYIcLx3SwGdIYoH7p4cBv4",
-    "estatisticas_2": "1zQ96sdMQhGBAhgmwUV7_MeCQ5igGj5ZsnHCcVXLN7Jo",
+    "estatisticas": "15iptzI_nOVr45T6kC5IZp_5ROnBvYkMK7262oNluPVs",  # planilha completa
     "odds": "1YghQ0WNPGQqccRJtC_35xEPlJQoExdFHPSedmKsjW4g",
     "forma_tabela": "1RqU-BuwrRIzZUKieAw5vVFsuqjp2G4y_a9ZMxAjgUOU",
 }

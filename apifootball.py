@@ -3,6 +3,8 @@
 A chave entra só pelo cabeçalho da requisição, vinda da variável de ambiente
 API_FOOTBALL_KEY. Ela nunca é impressa e não aparece em mensagens de erro.
 """
+import time
+
 import requests
 
 from config import API_BASE, PISO_COTA, TETO_LAB
@@ -27,8 +29,17 @@ class ApiFootball:
     def get(self, caminho, params=None):
         if self.chamadas >= self.max_chamadas:
             raise LimiteAtingido(f"limite de {self.max_chamadas} chamadas desta rodada atingido")
-        r = self._sessao.get(API_BASE + caminho, params=params, timeout=60)
-        self.chamadas += 1
+        for tentativa in range(4):
+            try:
+                r = self._sessao.get(API_BASE + caminho, params=params, timeout=60)
+            except requests.RequestException:
+                r = None
+            self.chamadas += 1
+            if r is not None and r.status_code != 429 and r.status_code < 500:
+                break
+            time.sleep(15 * (tentativa + 1))
+        if r is None:
+            raise ErroAPI(f"sem resposta da API em {caminho}")
         cabecalho = r.headers.get("x-ratelimit-requests-remaining")
         if cabecalho is not None and cabecalho.isdigit():
             self.restante_conta = int(cabecalho)

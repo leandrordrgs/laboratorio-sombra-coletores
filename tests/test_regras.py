@@ -26,7 +26,7 @@ class TestEscalacao(unittest.TestCase):
         self.assertEqual(len(linhas), 1)
         self.assertEqual(linhas[0][0], "1")
         self.assertEqual(linhas[0][3], "Time A")
-        self.assertEqual(linhas[0][6], "Jogador 1; Jogador 2")
+        self.assertEqual(linhas[0][6], "Jogador 1 | Jogador 2")
         self.assertEqual(linhas[0][7], "Reserva")
 
     def test_linhas_jogadores_com_campos_vazios(self):
@@ -61,7 +61,7 @@ class TestOdds(unittest.TestCase):
         linhas = odd.extrair_linhas(self._item(), INICIO, AGORA, "1", "Liga")
         mercados = [l[3] for l in linhas]
         self.assertEqual(mercados, ["Resultado 1X2", "Gols"])
-        self.assertEqual(linhas[1][6], "1,9")       # vírgula decimal, como na planilha
+        self.assertEqual(linhas[1][6], 1.9)         # número, não texto
         self.assertEqual(linhas[0][8], 60)          # 60 min antes do início
         self.assertEqual(len(linhas[0]), len(odd.CAMPOS))
 
@@ -88,6 +88,16 @@ class TestOdds(unittest.TestCase):
         l = ["1", "2026-12-22 21:00", "Liga", "Gols", "Over 2.5", "Casa X", "1,9",
              "2026-12-22 20:50:00", "10", "upd", ""]
         self.assertEqual(odd.chaves([cab, l]), {("1", "2026-12-22 20:50", "Gols", "Over 2.5", "Casa X")})
+
+
+class TestMarcos(unittest.TestCase):
+    def test_marcos_de_odds(self):
+        from datetime import datetime, timedelta
+        from config import BRT
+        from fechamento import marco_atual
+        ini = datetime(2026, 12, 26, 12, 0, tzinfo=BRT)
+        for faltam, marco in [(181, None), (180, 180), (121, 180), (120, 120), (59, 60), (12, 30), (10, 10), (1, 10), (0, None)]:
+            self.assertEqual(marco_atual(ini, ini - timedelta(minutes=faltam)), marco)
 
 
 if __name__ == "__main__":

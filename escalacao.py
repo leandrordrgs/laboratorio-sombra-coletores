@@ -34,8 +34,8 @@ def linhas_escalacao(info, resp, coleta):
     linhas = []
     for bloco in resp:
         tec = (bloco.get("coach") or {}).get("name") or ""
-        tit = "; ".join(p["player"]["name"] for p in bloco.get("startXI", []) if p.get("player"))
-        res = "; ".join(p["player"]["name"] for p in bloco.get("substitutes", []) if p.get("player"))
+        tit = " | ".join(p["player"]["name"] for p in bloco.get("startXI", []) if p.get("player"))
+        res = " | ".join(p["player"]["name"] for p in bloco.get("substitutes", []) if p.get("player"))
         linhas.append([info["id"], f"{info['data']} {info['hora']}",
                        f"{info['liga_id']} - {info['liga']}", bloco["team"]["name"], tec,
                        bloco.get("formation") or "", tit, res, coleta, FONTE_ESCALACAO])

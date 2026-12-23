@@ -18,8 +18,8 @@ import sys
 import time
 from datetime import datetime, timedelta
 
-from config import (BRT, CICLO_SEG, ENCERRADOS, FIM_ODDS, FINAIS, JANELA_ESCALACAO,
-                    JANELA_ODDS, MAX_TENTATIVAS_ESTATISTICAS, PASSO_ODDS, PLANILHAS)
+from config import (BRT, CICLO_SEG, ENCERRADOS, FINAIS, JANELA_ESCALACAO,
+                    JANELA_ODDS, LIGAS_PRINCIPAIS, MAX_TENTATIVAS_ESTATISTICAS, PLANILHAS)
 from apifootball import ApiFootball, ErroAPI, LimiteAtingido
 from sheets import ErroPlanilha, Planilhas
 import escalacao as esc
@@ -35,7 +35,7 @@ def checar_segredos(seco):
                  "Settings > Secrets and variables > Actions.")
 
 
-def rodar(dia, api, pl, ids_filtro, max_ciclos, ids_dia, totais):
+def rodar(dia, api, pl, ids_filtro, max_ciclos, ids_dia, totais, fim=None):
     """Laço principal: consulta a lista do dia a cada ciclo e faz o que estiver na janela.
 
     ids_dia e totais são preenchidos em place, para sobreviver a uma interrupção.
@@ -43,12 +43,12 @@ def rodar(dia, api, pl, ids_filtro, max_ciclos, ids_dia, totais):
     ch_esc = ch_est = ch_odd = set()
     if pl:
         ch_esc = set(esc.chaves(pl.iniciar(PLANILHAS["escalacao"], esc.ESC_COLS)))
-        ch_est = set(esc.chaves_estatisticas(pl.iniciar(PLANILHAS["estatisticas_1"], esc.EST_COLS)))
+        ch_est = set(esc.chaves_estatisticas(pl.iniciar(PLANILHAS["estatisticas"], esc.EST_COLS)))
         ch_odd = set(odd.chaves(pl.iniciar(PLANILHAS["odds"], odd.CAMPOS)))
 
     esc_ok, esc_tentou_fim = set(), set()
     est_ok, est_tent = set(), {}
-    odd_ult = {}
+    odd_feitas = set()
     ciclo = 0
 
     while True:
@@ -57,9 +57,11 @@ def rodar(dia, api, pl, ids_filtro, max_ciclos, ids_dia, totais):
         jogos = [esc.info_jogo(f) for f in api.get("/fixtures", {"date": dia, "timezone": "America/Sao_Paulo"})]
         if ids_filtro:
             jogos = [j for j in jogos if j["id"] in ids_filtro]
+        else:
+            jogos = [j for j in jogos if j["liga_id"] in LIGAS_PRINCIPAIS]
         ids_dia |= {j["id"] for j in jogos}
         if not jogos:
-            print(f"Nenhum jogo em {dia}. Nada a fazer.")
+            print(f"Nenhum jogo de campeonato principal em {dia}. Nada a fazer.")
             break
 
         lote_esc, lote_est, lote_odd = [], [], []
@@ -69,7 +71,7 @@ def rodar(dia, api, pl, ids_filtro, max_ciclos, ids_dia, totais):
 
             # 1) Escalação: a partir de 60 min antes; para jogo já encerrado, tenta uma vez
             if (fid not in esc_ok and fid not in esc_tentou_fim
-                    and st not in ENCERRADOS and agora >= ini - JANELA_ESCALACAO):
+                    and (st in FINAIS or st not in ENCERRADOS) and agora >= ini - JANELA_ESCALACAO):
                 if st in FINAIS:
                     esc_tentou_fim.add(fid)
                 resp = api.get("/fixtures/lineups", {"fixture": fid})
@@ -92,11 +94,11 @@ def rodar(dia, api, pl, ids_filtro, max_ciclos, ids_dia, totais):
                     ch_est.add((l[0], l[3]))
                 lote_est += novas
 
-            # 3) Odds: de 120 min a 10 min antes do início, uma foto a cada 10 min
-            if (st == "NS" and ini - JANELA_ODDS <= agora <= ini - FIM_ODDS):
-                ult = odd_ult.get(fid)
-                if ult is None or agora - ult >= PASSO_ODDS:
-                    odd_ult[fid] = agora
+            # 3) Odds: uma foto em cada marco (3h, 2h, 1h, 30 e 10 min antes do início)
+            marco = odd.marco_atual(ini, agora) if st == "NS" else None
+            if marco is not None:
+                if (fid, marco) not in odd_feitas:
+                    odd_feitas.add((fid, marco))
                     resp = api.get("/odds", {"fixture": fid})
                     if resp:
                         linhas = odd.extrair_linhas(resp[0], ini, agora, fid, j["liga"])
@@ -110,7 +112,7 @@ def rodar(dia, api, pl, ids_filtro, max_ciclos, ids_dia, totais):
 
         if pl:
             pl.anexar(PLANILHAS["escalacao"], lote_esc)
-            pl.anexar(PLANILHAS["estatisticas_1"], lote_est)
+            pl.anexar(PLANILHAS["estatisticas"], lote_est)
             pl.anexar(PLANILHAS["odds"], lote_odd)
         totais["escalacao"] = totais.get("escalacao", 0) + len(lote_esc)
         totais["estatisticas"] = totais.get("estatisticas", 0) + len(lote_est)
@@ -121,6 +123,13 @@ def rodar(dia, api, pl, ids_filtro, max_ciclos, ids_dia, totais):
                          and est_tent.get(j["id"], 0) < MAX_TENTATIVAS_ESTATISTICAS]
         if not abertos and not pendentes_est:
             print("Todos os jogos do dia terminaram.")
+            break
+        if fim and not pendentes_est and all(
+                j["status"] in ("NS", "TBD") and j["inicio"] - JANELA_ODDS > fim for j in abertos):
+            print("Nada na janela desta rodada. A próxima rodada continua.")
+            break
+        if fim and datetime.now(BRT) + timedelta(seconds=CICLO_SEG) >= fim:
+            print("Fim do tempo desta rodada. A próxima rodada continua.")
             break
         if max_ciclos and ciclo >= max_ciclos:
             print("Limite de ciclos desta execução atingido.")
@@ -138,7 +147,9 @@ def main():
     ap.add_argument("--ciclos", type=int, default=0, help="para depois de N ciclos (0 = sem limite)")
     ap.add_argument("--max-chamadas", type=int, default=20000)
     ap.add_argument("--ids", help="filtra por IDs de jogos, separados por vírgula")
+    ap.add_argument("--max-minutos", type=int, default=0, help="encerra a rodada depois de N minutos")
     a = ap.parse_args()
+    fim = datetime.now(BRT) + timedelta(minutes=a.max_minutos) if a.max_minutos else None
 
     checar_segredos(a.seco)
     api = ApiFootball(os.environ["API_FOOTBALL_KEY"], max_chamadas=a.max_chamadas)
@@ -153,7 +164,7 @@ def main():
     ids_dia, totais = set(), {}
     erro = None
     try:
-        rodar(a.dia, api, pl, ids, a.ciclos, ids_dia, totais)
+        rodar(a.dia, api, pl, ids, a.ciclos, ids_dia, totais, fim)
     except LimiteAtingido as e:
         print(f"Parando: {e}.")
     except (ErroAPI, ErroPlanilha) as e:

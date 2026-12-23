@@ -6,7 +6,8 @@ Coletores do Laboratório Sombra (modo sombra). Sem Telegram, sem o V1, sem o Re
 - Lê a lista de jogos do dia na API-Football.
 - Escalação: a partir de 60 min antes de cada jogo, consulta a cada 5 min até a escalação aparecer.
 - Estatísticas de jogadores: depois do apito final, até 6 tentativas.
-- Odds: de 120 min a 10 min antes do início, uma foto a cada 10 min.
+- Só campeonatos principais (lista em `config.py`).
+- Odds: cinco fotos por jogo, a 3h, 2h, 1h, 30 min e 10 min do início.
 - Marca, no fim, a última foto de odds antes do início de cada jogo.
 - Grava em lote nas planilhas do laboratório (ver `sheets.py` e `config.py`).
 - Para sozinha quando todos os jogos do dia terminaram, ou se a cota da conta cair abaixo de 30.000, ou se o teto de 20.000 chamadas for atingido.
@@ -29,17 +30,16 @@ Se algum segredo faltar, o workflow para na primeira etapa com uma mensagem clar
 
 ## Planilhas usadas
 - Escalação: `1-ObgVlRNGKhssW5pdPkRvPrM1B8PaLtMHTJPCC-EikE`
-- Estatísticas de jogadores (1 de 2): `1NvAAvqFIP1dVqDEPs-AQphYIcLx3SwGdIYoH7p4cBv4`
+- Estatísticas de jogadores (completo): `15iptzI_nOVr45T6kC5IZp_5ROnBvYkMK7262oNluPVs`
 - Odds de fechamento: `1YghQ0WNPGQqccRJtC_35xEPlJQoExdFHPSedmKsjW4g`
 
-Ainda sem coletor: Estatísticas de jogadores (2 de 2) e Forma e tabela. Não são escritas.
+Forma e tabela não é escrita por esta rotina.
 
-## Estimativa de minutos do GitHub Actions (plano gratuito: 2.000 min/mês)
-- Cada rodada: cerca de 1 min de preparação (checkout, Python, dependências).
-- Tempo de laço: começa às 04:00 (Brasília) e vai até o fim do último jogo do dia. O teto do job é 300 min, ou seja, para às 09:00 (Brasília).
-- Pior caso e caso típico: cerca de 300 min por dia, cerca de 9.000 min por mês. **Isso passa do plano gratuito, que acaba por volta do sétimo dia.**
-- Além disso, o teto de 300 min encerra a rodada às 09:00, antes da maioria dos jogos. **O desenho atual não cobre o dia inteiro.**
-- Decisão pendente do dono: ver o relatório do Claude sobre alternativas (por exemplo, rodadas curtas espalhadas ao longo do dia, que cabem em cerca de 1.100 min por mês, com menos precisão nas odds).
+## Horário
+- Rodadas às 04h, 09h, 14h e 19h (Brasília), de até 5h35 cada. A seguinte espera a anterior terminar.
+- Se não há jogo na janela da rodada, ela encerra logo.
+- Cada rodada também completa o dia anterior (jogos que acabaram tarde).
+- O GitHub desliga agendamentos de repositório público após 60 dias sem alteração no código.
 
 ## Como testar sem gravar nada
 ```

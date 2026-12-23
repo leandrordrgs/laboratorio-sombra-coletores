@@ -1,21 +1,31 @@
 """Fotos de odds e marcação da última foto antes do início (modo sombra)."""
 from datetime import datetime
 
-from config import BRT
+from config import BRT, MARCOS_ODDS
 
 CAMPOS = ["id_jogo", "inicio_brt", "campeonato", "mercado", "linha", "casa", "odd",
           "foto_brt", "min_antes", "atualizacao_api", "ultima"]
 IDX_ULTIMA = CAMPOS.index("ultima")
 
-# Nomes de mercado da API-Football, testados por trecho do nome (sem depender de ID)
+# Nome exato do mercado na API-Football -> nome na planilha. O que não está aqui é ignorado.
 MERCADOS = {
     "match winner": "Resultado 1X2",
     "goals over/under": "Gols",
+    "goals over/under first half": "Gols 1º tempo",
+    "goals over/under - second half": "Gols 2º tempo",
     "corners over under": "Escanteios",
-    "corners over/under": "Escanteios",
+    "home corners over/under": "Escanteios mandante",
+    "away corners over/under": "Escanteios visitante",
     "cards over/under": "Cartões",
-    "cards over under": "Cartões",
 }
+
+
+def marco_atual(inicio, agora):
+    """Marco (em minutos antes do início) em que o jogo está agora; None fora da janela."""
+    faltam = (inicio - agora).total_seconds() / 60
+    if faltam <= 0:
+        return None
+    return min((m for m in MARCOS_ODDS if faltam <= m), default=None)
 
 
 def extrair_linhas(item, inicio, agora, id_jogo, campeonato):
@@ -25,8 +35,7 @@ def extrair_linhas(item, inicio, agora, id_jogo, campeonato):
     minutos = int(round((inicio - agora).total_seconds() / 60))
     for casa in item.get("bookmakers", []):
         for aposta in casa.get("bets", []):
-            nome = aposta.get("name", "").lower()
-            mercado = next((v for k, v in MERCADOS.items() if k in nome), None)
+            mercado = MERCADOS.get(aposta.get("name", "").strip().lower())
             if not mercado:
                 continue
             for v in aposta.get("values", []):
@@ -41,7 +50,7 @@ def extrair_linhas(item, inicio, agora, id_jogo, campeonato):
                     mercado,
                     v.get("value", ""),
                     casa.get("name", ""),
-                    str(odd).replace(".", ","),
+                    odd,
                     agora.astimezone(BRT).strftime("%Y-%m-%d %H:%M:%S"),
                     minutos,
                     atualizacao,

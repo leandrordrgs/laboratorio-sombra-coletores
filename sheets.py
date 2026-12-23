@@ -4,6 +4,7 @@ Tudo em lote: uma escrita por planilha por ciclo. A conta de serviço só deve t
 acesso à pasta "Laboratório".
 """
 import json
+import time
 
 from google.auth.transport.requests import AuthorizedSession
 from google.oauth2 import service_account
@@ -26,6 +27,14 @@ class Planilhas:
             raise ErroPlanilha("segredo GOOGLE_SA_JSON inválido: não é um JSON de conta de serviço")
         self._sessao = AuthorizedSession(creds)
 
+    def _pedir(self, metodo, url, repetir=(429, 500, 502, 503), **kw):
+        for tentativa in range(5):
+            r = self._sessao.request(metodo, url, timeout=180, **kw)
+            if r.status_code not in repetir:
+                break
+            time.sleep(20 * (tentativa + 1))
+        return r
+
     def _checar(self, r, acao):
         if r.status_code != 200:
             raise ErroPlanilha(f"Google Sheets recusou {acao} (HTTP {r.status_code})")
@@ -33,17 +42,16 @@ class Planilhas:
 
     def ler(self, sheet_id):
         """Todas as linhas da primeira aba (lista de listas; cabeçalho incluso)."""
-        r = self._sessao.get(f"{BASE}/{sheet_id}/values/A:Z", timeout=60)
+        r = self._pedir("GET", f"{BASE}/{sheet_id}/values/A:Z")
         return self._checar(r, "a leitura").get("values", [])
 
     def anexar(self, sheet_id, linhas):
         if not linhas:
             return 0
-        r = self._sessao.post(
-            f"{BASE}/{sheet_id}/values/A:Z:append",
+        r = self._pedir(
+            "POST", f"{BASE}/{sheet_id}/values/A:Z:append", repetir=(429,),
             params={"valueInputOption": "RAW", "insertDataOption": "INSERT_ROWS"},
             json={"values": linhas},
-            timeout=60,
         )
         self._checar(r, "a gravação")
         return len(linhas)
@@ -61,10 +69,9 @@ class Planilhas:
         if not atualizacoes:
             return 0
         dados = [{"range": endereco, "values": [[valor]]} for endereco, valor in atualizacoes]
-        r = self._sessao.post(
-            f"{BASE}/{sheet_id}/values:batchUpdate",
+        r = self._pedir(
+            "POST", f"{BASE}/{sheet_id}/values:batchUpdate",
             json={"valueInputOption": "RAW", "data": dados},
-            timeout=60,
         )
         self._checar(r, "a atualização em lote")
         return len(atualizacoes)
