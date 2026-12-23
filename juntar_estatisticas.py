@@ -71,7 +71,18 @@ class Cliente:
             if r.status_code in (429, 500, 502, 503) and tentativa < TENTATIVAS:
                 time.sleep(20 * tentativa)
                 continue
-            raise ErroJuncao(f"Google Sheets/Drive recusou {acao} (HTTP {r.status_code})")
+            raise ErroJuncao(f"Google Sheets/Drive recusou {acao} (HTTP {r.status_code}){motivo(r)}")
+
+
+def motivo(r):
+    """Motivo que o Google devolve no erro (código e texto curto). Nunca inclui credenciais."""
+    try:
+        erro = r.json().get("error", {})
+        razao = (erro.get("errors") or [{}])[0].get("reason", "")
+        texto = str(erro.get("message", ""))[:200]
+        return f" – motivo: {razao or 'não informado'}; mensagem: {texto}"
+    except Exception:
+        return ""
 
 
 def normalizar(linha):
