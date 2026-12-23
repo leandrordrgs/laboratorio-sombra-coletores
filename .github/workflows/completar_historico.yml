@@ -1,0 +1,45 @@
+name: Completar histórico
+
+# Só manual. Recupera escalação e estatísticas dos campeonatos principais num período passado, sem duplicar.
+on:
+  workflow_dispatch:
+    inputs:
+      inicio:
+        description: "Primeiro dia (AAAA-MM-DD)"
+        required: true
+      fim:
+        description: "Último dia (AAAA-MM-DD)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coleta-laboratorio-sombra
+  cancel-in-progress: false
+
+jobs:
+  completar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      API_FOOTBALL_KEY: ${{ secrets.API_FOOTBALL_KEY }}
+      GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+      INICIO: ${{ github.event.inputs.inicio }}
+      FIM: ${{ github.event.inputs.fim }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Completar os dias
+        run: |
+          d="$INICIO"; falhas=0
+          while [[ ! "$d" > "$FIM" ]]; do
+            echo "== $d"
+            python run.py --dia "$d" --ciclos 1 --max-chamadas 400 || falhas=$((falhas+1))
+            d=$(date -d "$d + 1 day" +%Y-%m-%d)
+          done
+          echo "Dias com falha: $falhas"
+          [ "$falhas" -eq 0 ]
