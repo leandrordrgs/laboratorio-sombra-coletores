@@ -1,0 +1,9 @@
+.env
+*.env
+*.key
+*service*account*.json
+*sa*.json
+*.csv
+saida/
+__pycache__/
+.venv/
