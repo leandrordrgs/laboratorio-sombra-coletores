@@ -1,24 +1,12 @@
 """Fotos de odds e marcação da última foto antes do início (modo sombra)."""
 from datetime import datetime
 
+from calculo import ler_opcao
 from config import BRT, MARCOS_ODDS
 
 CAMPOS = ["id_jogo", "inicio_brt", "campeonato", "mercado", "linha", "casa", "odd",
           "foto_brt", "min_antes", "atualizacao_api", "ultima"]
 IDX_ULTIMA = CAMPOS.index("ultima")
-
-# Nome exato do mercado na API-Football -> nome na planilha. O que não está aqui é ignorado.
-MERCADOS = {
-    "match winner": "Resultado 1X2",
-    "goals over/under": "Gols",
-    "goals over/under first half": "Gols 1º tempo",
-    "goals over/under - second half": "Gols 2º tempo",
-    "corners over under": "Escanteios",
-    "home corners over/under": "Escanteios mandante",
-    "away corners over/under": "Escanteios visitante",
-    "cards over/under": "Cartões",
-}
-
 
 def marco_atual(inicio, agora):
     """Marco (em minutos antes do início) em que o jogo está agora; None fora da janela."""
@@ -35,10 +23,10 @@ def extrair_linhas(item, inicio, agora, id_jogo, campeonato):
     minutos = int(round((inicio - agora).total_seconds() / 60))
     for casa in item.get("bookmakers", []):
         for aposta in casa.get("bets", []):
-            mercado = MERCADOS.get(aposta.get("name", "").strip().lower())
-            if not mercado:
-                continue
             for v in aposta.get("values", []):
+                op = ler_opcao(aposta.get("name", ""), v.get("value"))
+                if not op:
+                    continue
                 try:
                     odd = float(str(v["odd"]).replace(",", "."))
                 except (KeyError, ValueError):
@@ -47,8 +35,8 @@ def extrair_linhas(item, inicio, agora, id_jogo, campeonato):
                     id_jogo,
                     inicio.astimezone(BRT).strftime("%Y-%m-%d %H:%M"),
                     campeonato,
-                    mercado,
-                    v.get("value", ""),
+                    op[0],
+                    op[1],
                     casa.get("name", ""),
                     odd,
                     agora.astimezone(BRT).strftime("%Y-%m-%d %H:%M:%S"),

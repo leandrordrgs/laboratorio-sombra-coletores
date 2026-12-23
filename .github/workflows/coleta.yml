@@ -58,6 +58,14 @@ jobs:
       - name: Completar o dia anterior
         run: python run.py --dia "$(TZ=America/Sao_Paulo date -d yesterday +%Y-%m-%d)" --ciclos 1
 
+      - name: Preparar o dia (fichas e opções de entrada, só treino)
+        if: always()
+        run: python preparar.py --dia "$(TZ=America/Sao_Paulo date +%Y-%m-%d)"
+
+      - name: Conferir resultados
+        if: always()
+        run: python fechar.py
+
       - name: Coleta do dia
         if: always()
         env:

@@ -38,6 +38,9 @@ ENCERRADOS = FINAIS | {"PST", "CANC", "ABD", "AWD", "WO"}
 PLANILHAS = {
     "escalacao": "1-ObgVlRNGKhssW5pdPkRvPrM1B8PaLtMHTJPCC-EikE",
     "estatisticas": "15iptzI_nOVr45T6kC5IZp_5ROnBvYkMK7262oNluPVs",  # planilha completa
+    "fichas": "1jYwTa8KcppKPM--EDej1i6lfqdArHUf4tpGeWeXONMw",
+    "opcoes": "119QPs7j7436wbdbVpgUcl8PAk-nX76QVmrCOnSKC-Ns",
+    "entradas": "1MxnnfMg1vA2dCd5ySxREE7YiHpehGj38FW_f7KhHNAg",
     "odds": "1YghQ0WNPGQqccRJtC_35xEPlJQoExdFHPSedmKsjW4g",
     "forma_tabela": "1RqU-BuwrRIzZUKieAw5vVFsuqjp2G4y_a9ZMxAjgUOU",
 }

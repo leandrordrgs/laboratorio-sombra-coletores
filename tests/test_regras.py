@@ -60,7 +60,7 @@ class TestOdds(unittest.TestCase):
     def test_extrair_linhas_filtra_mercados_e_odd_invalida(self):
         linhas = odd.extrair_linhas(self._item(), INICIO, AGORA, "1", "Liga")
         mercados = [l[3] for l in linhas]
-        self.assertEqual(mercados, ["Resultado 1X2", "Gols"])
+        self.assertEqual(mercados, ["Resultado", "Gols"])
         self.assertEqual(linhas[1][6], 1.9)         # número, não texto
         self.assertEqual(linhas[0][8], 60)          # 60 min antes do início
         self.assertEqual(len(linhas[0]), len(odd.CAMPOS))
@@ -98,6 +98,29 @@ class TestMarcos(unittest.TestCase):
         ini = datetime(2026, 12, 26, 12, 0, tzinfo=BRT)
         for faltam, marco in [(181, None), (180, 180), (121, 180), (120, 120), (59, 60), (12, 30), (10, 10), (1, 10), (0, None)]:
             self.assertEqual(marco_atual(ini, ini - timedelta(minutes=faltam)), marco)
+
+
+class TestCalculo(unittest.TestCase):
+    R = {"g": (2, 1), "ht": (1, 0), "esc": (6, 3), "cart": (2, 3)}
+
+    def test_conferir(self):
+        import calculo as c
+        casos = {("Resultado", "Casa"): "WIN", ("Resultado", "Empate"): "LOSS", ("Dupla chance", "Empate ou fora"): "LOSS",
+                 ("Dupla chance", "Casa ou fora"): "WIN", ("Ambas marcam", "Sim"): "WIN", ("Ambas marcam", "Não"): "LOSS",
+                 ("Gols", "Mais de 2.5"): "WIN", ("Gols", "Menos de 3.5"): "WIN", ("Gols 1º tempo", "Mais de 1.5"): "LOSS",
+                 ("Gols 2º tempo", "Mais de 1.5"): "WIN", ("Gols mandante", "Mais de 1.5"): "WIN",
+                 ("Gols visitante", "Menos de 0.5"): "LOSS", ("Escanteios", "Mais de 8.5"): "WIN",
+                 ("Escanteios visitante", "Mais de 3.5"): "LOSS", ("Cartões", "Menos de 4.5"): "LOSS"}
+        for (m, o), esperado in casos.items():
+            self.assertEqual(c.conferir(m, o, self.R), esperado, (m, o))
+        self.assertEqual(c.conferir("Escanteios", "Mais de 8.5", {**self.R, "esc": None}), "SEM DADO")
+
+    def test_chances_somam_um(self):
+        import calculo as c
+        e = {"g": (1.6, 1.1), "ht": (0.7, 0.5), "esc": (5.5, 4.5), "cart": (2.0, 2.2)}
+        self.assertAlmostEqual(sum(c.chance("Resultado", o, e) for o in ("Casa", "Empate", "Fora")), 1, places=4)
+        for m in ("Gols", "Gols 1º tempo", "Gols 2º tempo", "Escanteios", "Cartões"):
+            self.assertAlmostEqual(c.chance(m, "Mais de 2.5", e) + c.chance(m, "Menos de 2.5", e), 1)
 
 
 if __name__ == "__main__":

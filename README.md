@@ -13,6 +13,9 @@ Coletores do Laboratório Sombra (modo sombra). Sem Telegram, sem o V1, sem o Re
 - Para sozinha quando todos os jogos do dia terminaram, ou se a cota da conta cair abaixo de 30.000, ou se o teto de 20.000 chamadas for atingido.
 
 ## Arquivos
+- `preparar.py`: fichas dos jogos principais do dia e todas as opções de entrada, com odd e chance (só treino).
+- `fechar.py`: confere o resultado das opções e das entradas de treino.
+- `calculo.py`: contas (médias, chances, conferência), sem rede.
 - `run.py`: laço principal (entrada da rotina).
 - `apifootball.py`: cliente da API-Football. A chave vem só da variável `API_FOOTBALL_KEY`.
 - `sheets.py`: gravação no Google Sheets com a conta de serviço (`GOOGLE_SA_JSON`).
