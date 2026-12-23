@@ -1,0 +1,21 @@
+name: Corrigir formação
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: coleta-laboratorio-sombra
+  cancel-in-progress: false
+jobs:
+  corrigir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GOOGLE_SA_JSON: ${{ secrets.GOOGLE_SA_JSON }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python corrigir_formacao.py
