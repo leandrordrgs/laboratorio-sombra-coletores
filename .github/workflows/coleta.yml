@@ -10,6 +10,10 @@ on:
         description: "Teste: para depois de N ciclos (0 = rotina completa)"
         required: false
         default: "0"
+      dia:
+        description: "Recuperar um dia passado (AAAA-MM-DD). Vazio = hoje"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -55,4 +59,6 @@ jobs:
 
       - name: Coleta do dia
         if: always()
-        run: python run.py --dia "$(TZ=America/Sao_Paulo date +%Y-%m-%d)" --max-minutos 335 --ciclos "${{ github.event.inputs.ciclos || '0' }}"
+        env:
+          DIA: ${{ github.event.inputs.dia }}
+        run: python run.py --dia "${DIA:-$(TZ=America/Sao_Paulo date +%Y-%m-%d)}" --max-minutos 335 --ciclos "${{ github.event.inputs.ciclos || '0' }}"
