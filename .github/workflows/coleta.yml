@@ -2,9 +2,9 @@ name: Coleta Laboratório Sombra
 
 on:
   schedule:
-    # O GitHub às vezes pula ou atrasa um horário. Por isso há um disparo por hora, das 04h23 às 23h23 (Brasília).
+    # O GitHub às vezes pula ou atrasa um horário. Por isso há um disparo por hora, das 04h37 às 23h37 (Brasília).
     # Só uma rodada trabalha por vez; a seguinte espera. Sem jogo na janela, ela encerra em cerca de 1 minuto.
-    - cron: "23 7-23,0-2 * * *"
+    - cron: "37 7-23,0-2 * * *"
   workflow_dispatch:
     inputs:
       ciclos:
