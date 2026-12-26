@@ -2,25 +2,28 @@
 from datetime import datetime
 
 from calculo import ler_opcao
-from config import BRT, MARCOS_ODDS
+from config import BRT
 
 CAMPOS = ["id_jogo", "inicio_brt", "campeonato", "mercado", "linha", "casa", "odd",
           "foto_brt", "min_antes", "atualizacao_api", "ultima"]
 IDX_ULTIMA = CAMPOS.index("ultima")
 
-def marco_atual(inicio, agora):
-    """Marco (em minutos antes do início) em que o jogo está agora; None fora da janela."""
-    faltam = (inicio - agora).total_seconds() / 60
-    if faltam <= 0:
-        return None
-    return min((m for m in MARCOS_ODDS if faltam <= m), default=None)
+def versoes(valores):
+    """Última atualização da API já gravada para cada jogo."""
+    out = {}
+    for r in valores[1:]:
+        if len(r) > 9 and r[9] > out.get(r[0], ""):
+            out[r[0]] = r[9]
+    return out
 
 
 def extrair_linhas(item, inicio, agora, id_jogo, campeonato):
     """Uma lista por linha: casa x mercado x linha. Ordem = CAMPOS."""
     linhas = []
     atualizacao = item.get("update", "")
-    minutos = int(round((inicio - agora).total_seconds() / 60))
+    # conta a partir da hora verdadeira da odd (atualização na API), não da hora em que olhamos
+    hora_odd = min(agora, datetime.fromisoformat(atualizacao)) if atualizacao else agora
+    minutos = int(round((inicio - hora_odd).total_seconds() / 60))
     for casa in item.get("bookmakers", []):
         for aposta in casa.get("bets", []):
             for v in aposta.get("values", []):
@@ -30,6 +33,8 @@ def extrair_linhas(item, inicio, agora, id_jogo, campeonato):
                 try:
                     odd = float(str(v["odd"]).replace(",", "."))
                 except (KeyError, ValueError):
+                    continue
+                if odd < 1.01:   # odd 1,00 não existe de verdade
                     continue
                 linhas.append([
                     id_jogo,

@@ -12,8 +12,8 @@ PISO_COTA = 30000
 
 # Janelas de coleta
 JANELA_ESCALACAO = timedelta(minutes=80)   # escalação: a partir de 80 min antes do início
-MARCOS_ODDS = (180, 120, 60, 30, 10)       # fotos de odds: 3h, 2h, 1h, 30 e 10 min antes do início
-JANELA_ODDS = timedelta(minutes=max(MARCOS_ODDS))
+JANELA_ODDS = timedelta(hours=6)           # odds: acompanha desde 6h antes do início
+PASSO_ODDS = timedelta(minutes=10)         # pergunta à API a cada 10 min, mas só grava quando a odd foi atualizada lá
 CICLO_SEG = 300                            # consulta da lista do dia a cada 5 min
 MAX_TENTATIVAS_ESTATISTICAS = 6            # depois de terminar, tenta até 6 vezes (≈30 min)
 

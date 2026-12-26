@@ -7,7 +7,7 @@ Coletores do Laboratório Sombra (modo sombra). Sem Telegram, sem o V1, sem o Re
 - Escalação: a partir de 80 min antes de cada jogo, consulta a cada 5 min até a escalação aparecer.
 - Estatísticas de jogadores: depois do apito final, até 6 tentativas.
 - Só campeonatos principais (lista em `config.py`).
-- Odds: cinco fotos por jogo, a 3h, 2h, 1h, 30 min e 10 min do início.
+- Odds: olha a cada 10 min, desde 6h antes do início, e só grava quando a API trouxe odd nova. A API atualiza poucas vezes por dia.
 - Marca, no fim, a última foto de odds antes do início de cada jogo.
 - Grava em lote nas planilhas do laboratório (ver `sheets.py` e `config.py`).
 - Para sozinha quando todos os jogos do dia terminaram, ou se a cota da conta cair abaixo de 30.000, ou se o teto de 20.000 chamadas for atingido.

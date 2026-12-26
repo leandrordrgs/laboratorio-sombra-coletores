@@ -19,7 +19,8 @@ import time
 from datetime import datetime, timedelta
 
 from config import (BRT, CICLO_SEG, ENCERRADOS, FINAIS, JANELA_ESCALACAO,
-                    JANELA_ODDS, LIGAS_PRINCIPAIS, MAX_TENTATIVAS_ESTATISTICAS, PLANILHAS)
+                    JANELA_ODDS, LIGAS_PRINCIPAIS, MAX_TENTATIVAS_ESTATISTICAS, PASSO_ODDS,
+                    PLANILHAS)
 from apifootball import ApiFootball, ErroAPI, LimiteAtingido
 from sheets import ErroPlanilha, Planilhas
 import escalacao as esc
@@ -41,14 +42,17 @@ def rodar(dia, api, pl, ids_filtro, max_ciclos, ids_dia, totais, fim=None):
     ids_dia e totais são preenchidos em place, para sobreviver a uma interrupção.
     """
     ch_esc = ch_est = ch_odd = set()
+    versao_odd = {}   # jogo -> última atualização da API já gravada
     if pl:
         ch_esc = set(esc.chaves(pl.iniciar(PLANILHAS["escalacao"], esc.ESC_COLS)))
         ch_est = set(esc.chaves_estatisticas(pl.iniciar(PLANILHAS["estatisticas"], esc.EST_COLS)))
-        ch_odd = set(odd.chaves(pl.iniciar(PLANILHAS["odds"], odd.CAMPOS)))
+        gravadas = pl.iniciar(PLANILHAS["odds"], odd.CAMPOS)
+        ch_odd = set(odd.chaves(gravadas))
+        versao_odd = odd.versoes(gravadas)
 
     esc_ok, esc_tentou_fim = set(), set()
     est_ok, est_tent = set(), {}
-    odd_feitas = set()
+    odd_vista = {}
     ciclo = 0
 
     while True:
@@ -94,13 +98,13 @@ def rodar(dia, api, pl, ids_filtro, max_ciclos, ids_dia, totais, fim=None):
                     ch_est.add((l[0], l[3]))
                 lote_est += novas
 
-            # 3) Odds: uma foto em cada marco (3h, 2h, 1h, 30 e 10 min antes do início)
-            marco = odd.marco_atual(ini, agora) if st == "NS" else None
-            if marco is not None:
-                if (fid, marco) not in odd_feitas:
-                    odd_feitas.add((fid, marco))
+            # 3) Odds: pergunta a cada 10 min e só grava quando a API trouxe odd nova
+            if st == "NS" and ini - JANELA_ODDS <= agora < ini:
+                if fid not in odd_vista or agora - odd_vista[fid] >= PASSO_ODDS:
+                    odd_vista[fid] = agora
                     resp = api.get("/odds", {"fixture": fid})
-                    if resp:
+                    if resp and resp[0].get("update") != versao_odd.get(fid):
+                        versao_odd[fid] = resp[0].get("update")
                         linhas = odd.extrair_linhas(resp[0], ini, agora, fid, j["liga"])
                         novas = [l for l in linhas if odd.chave_linha(l) not in ch_odd]
                         for l in novas:
